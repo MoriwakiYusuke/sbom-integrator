@@ -1,8 +1,4 @@
-# Pin to linux/amd64: sbom-tool ships only an x64 self-contained binary.
-# Override with --build-arg IMAGE_PLATFORM=linux/arm64 if you have an arm64
-# sbom-tool drop-in (none is currently bundled).
-ARG IMAGE_PLATFORM=linux/amd64
-FROM --platform=${IMAGE_PLATFORM} python:3.13-slim
+FROM python:3.13-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -18,13 +14,32 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         make \
     && rm -rf /var/lib/apt/lists/*
 
-# Microsoft sbom-tool (self-contained, dotnet runtime not required)
+# Microsoft sbom-tool.
+# amd64: official self-contained binary (no dotnet runtime required).
+# arm64 (e.g. Apple Silicon): Microsoft ships no linux-arm64 binary, so install
+# the .NET 8 runtime and run the framework-dependent NuGet tool instead.
+ARG TARGETARCH
 ARG SBOM_TOOL_VERSION=4.1.5
 # DOTNET_SYSTEM_GLOBALIZATION_INVARIANT avoids the libicu dependency on slim images
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-RUN wget -q -O /usr/local/bin/sbom-tool \
-        "https://github.com/microsoft/sbom-tool/releases/download/v${SBOM_TOOL_VERSION}/sbom-tool-linux-x64" \
-    && chmod +x /usr/local/bin/sbom-tool
+RUN if [ "$TARGETARCH" = "arm64" ]; then \
+        apt-get update \
+        && apt-get install -y --no-install-recommends libstdc++6 zlib1g \
+        && rm -rf /var/lib/apt/lists/* \
+        && curl -sSfL https://dot.net/v1/dotnet-install.sh \
+            | bash /dev/stdin --channel 8.0 --runtime dotnet --install-dir /usr/share/dotnet \
+        && wget -q -O /tmp/sbom-tool.nupkg \
+            "https://www.nuget.org/api/v2/package/Microsoft.Sbom.DotNetTool/${SBOM_TOOL_VERSION}" \
+        && python3 -m zipfile -e /tmp/sbom-tool.nupkg /opt/sbom-tool \
+        && rm /tmp/sbom-tool.nupkg \
+        && printf '#!/bin/sh\nexec /usr/share/dotnet/dotnet /opt/sbom-tool/tools/net8.0/any/Microsoft.Sbom.DotNetTool.dll "$@"\n' \
+            > /usr/local/bin/sbom-tool \
+        && chmod +x /usr/local/bin/sbom-tool; \
+    else \
+        wget -q -O /usr/local/bin/sbom-tool \
+            "https://github.com/microsoft/sbom-tool/releases/download/v${SBOM_TOOL_VERSION}/sbom-tool-linux-x64" \
+        && chmod +x /usr/local/bin/sbom-tool; \
+    fi
 
 # Syft
 RUN curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh \
