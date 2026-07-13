@@ -2,6 +2,8 @@
 
 A Web UI that takes a GitHub URL and runs a generate → merge → enrich → analyze pipeline to produce an SPDX SBOM.
 
+Accepted at the [ICSME 2026](https://conf.researchr.org/home/icsme-2026) [Tool Demonstration and Data Showcase Track](https://conf.researchr.org/track/icsme-2026/icsme-2026-tool-demonstration).
+
 ## Requirements
 
 - Docker
