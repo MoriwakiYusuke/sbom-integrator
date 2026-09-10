@@ -22,10 +22,20 @@ TARGET_SPDX_VERSION = "SPDX-2.3"
 SCRIPT_CREATOR = "Tool: SBOM unifier"
 
 
-def get_project_paths(project_name: str, output_root: Path | None = None) -> dict[str, Path]:
-    """Return all standard output paths for a single project run."""
+def get_project_paths(
+    project_name: str,
+    output_root: Path | None = None,
+    run_id: str | None = None,
+) -> dict[str, Path]:
+    """Return all standard output paths for a single project run.
+
+    Passing ``run_id`` scopes the run to its own directory. Two runs of the
+    same repository would otherwise share one directory and overwrite each
+    other's clone, intermediate SBOMs and analysis output. The CLI omits it
+    and keeps the historical ``<output>/<repo>`` layout.
+    """
     root = output_root or DEFAULT_OUTPUT_DIR
-    project_dir = root / project_name
+    project_dir = root / (f"{project_name}-{run_id}" if run_id else project_name)
     return {
         "project_dir": project_dir,
         "clone_dir": project_dir / "cloned",

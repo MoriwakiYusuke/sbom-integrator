@@ -140,3 +140,25 @@ def test_run_pipeline_manual_as_base(mock_pipeline_externals, tmp_path):
     assert out.exists()
     data = _json.loads(out.read_text())
     assert data["spdxVersion"] == "SPDX-2.3"
+
+
+def test_run_pipeline_writes_under_run_specific_dir(mock_pipeline_externals):
+    success = run_pipeline(
+        url=mock_pipeline_externals["url"],
+        output_root=mock_pipeline_externals["output_root"],
+        run_id="job1",
+    )
+    assert success is True
+    assert (mock_pipeline_externals["output_root"] / "repo-job1" / UNIFIED_SBOM_FILENAME).exists()
+
+
+def test_concurrent_runs_of_same_repo_keep_separate_outputs(mock_pipeline_externals):
+    """Two runs of the same repository must not overwrite each other's results."""
+    root = mock_pipeline_externals["output_root"]
+    url = mock_pipeline_externals["url"]
+
+    assert run_pipeline(url=url, output_root=root, run_id="job1") is True
+    assert run_pipeline(url=url, output_root=root, run_id="job2") is True
+
+    assert (root / "repo-job1" / UNIFIED_SBOM_FILENAME).exists()
+    assert (root / "repo-job2" / UNIFIED_SBOM_FILENAME).exists()

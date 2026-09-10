@@ -81,3 +81,26 @@ def test_index_renders(client):
     body = rv.data.lower()
     # English title or branding visible
     assert b"sbom" in body
+
+
+def test_capture_pipeline_scopes_output_to_the_job(tmp_path):
+    """Each web job must run in its own output directory, keyed by job id."""
+    from sbom_unifier.web.app import _capture_pipeline
+
+    job = PipelineJob(
+        job_id="job42",
+        url="https://github.com/test/repo",
+        tools=["syft"],
+        merge_order=["syft"],
+        base_tool="syft",
+        custom_sbom_path=None,
+    )
+    with (
+        patch("sbom_unifier.web.app.run_pipeline", return_value=True) as mock_run,
+        patch("sbom_unifier.web.app.db.update_job"),
+    ):
+        _capture_pipeline(job)
+
+    assert mock_run.call_args.kwargs["run_id"] == "job42"
+    assert job.status == "completed"
+    assert "repo-job42" in job.result_dir

@@ -85,6 +85,7 @@ def run_pipeline(
     merge_order: list[str] | None = None,
     custom_sbom_path: str | None = None,
     output_root: Path | None = None,
+    run_id: str | None = None,
 ) -> bool:
     """Run the full pipeline. Return True on success."""
     parsed = parse_github_url(url)
@@ -94,7 +95,7 @@ def run_pipeline(
     owner, repo_name = parsed
     print(f"=== sbom-unifier: {owner}/{repo_name} ===")
 
-    paths = get_project_paths(repo_name, output_root)
+    paths = get_project_paths(repo_name, output_root, run_id)
     for d in (paths["clone_dir"], paths["sbom_dir"], paths["analysis_dir"]):
         d.mkdir(parents=True, exist_ok=True)
 

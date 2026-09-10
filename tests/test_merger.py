@@ -193,3 +193,22 @@ def test_finalize_sbom_sets_spdx_version_and_creator():
     finalize_sbom(data)
     assert data["spdxVersion"] == TARGET_SPDX_VERSION
     assert SCRIPT_CREATOR in data["creationInfo"]["creators"]
+
+
+def test_get_project_paths_isolates_runs_by_run_id(tmp_path: Path):
+    from sbom_unifier.config import get_project_paths
+
+    paths = get_project_paths("flask", output_root=tmp_path, run_id="abc123")
+    assert paths["project_dir"] == tmp_path / "flask-abc123"
+    assert paths["clone_dir"] == tmp_path / "flask-abc123" / "cloned"
+    # the checkout keeps the repo's own name; only the run directory is suffixed
+    assert paths["repo_path"] == tmp_path / "flask-abc123" / "cloned" / "flask"
+    assert paths["analysis_dir"] == tmp_path / "flask-abc123" / "analysis"
+
+
+def test_get_project_paths_gives_concurrent_runs_disjoint_dirs(tmp_path: Path):
+    from sbom_unifier.config import get_project_paths
+
+    a = get_project_paths("flask", output_root=tmp_path, run_id="aaa")
+    b = get_project_paths("flask", output_root=tmp_path, run_id="bbb")
+    assert a["project_dir"] != b["project_dir"]

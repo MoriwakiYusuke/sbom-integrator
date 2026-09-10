@@ -64,13 +64,16 @@ def _capture_pipeline(job: PipelineJob) -> None:
                 merge_order=job.merge_order,
                 custom_sbom_path=job.custom_sbom_path,
                 output_root=None,
+                run_id=job.job_id,
             )
         if success:
             job.status = "completed"
             parsed = parse_github_url(job.url)
             if parsed:
                 _, repo_name = parsed
-                job.result_dir = str(get_project_paths(repo_name)["project_dir"])
+                job.result_dir = str(
+                    get_project_paths(repo_name, run_id=job.job_id)["project_dir"]
+                )
         else:
             job.status = "failed"
             job.error = "Pipeline execution failed"
